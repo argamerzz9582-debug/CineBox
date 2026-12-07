@@ -5,6 +5,11 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [cmp-rewrite]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional tag to publish the debug APK as a prerelease
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -52,3 +57,30 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 7
+
+  publish-debug-release:
+    name: Publish debug APK prerelease
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    needs: full-debug-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v8
+        with:
+          name: androidApp-full-debug.apk
+          path: release-assets
+
+      - name: Create debug prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            release-assets/androidApp-full-debug.apk \
+            --target "$GITHUB_SHA" \
+            --title "CineBox debug build ($RELEASE_TAG)" \
+            --notes "Debug-signed full APK for testing only. Application ID: com.cinebox.app.debug. This is not a production release and installs separately from release builds." \
+            --prerelease
