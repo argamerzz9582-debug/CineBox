@@ -1,6 +1,7 @@
 package com.nuvio.app.core.auth
 
 import co.touchlab.kermit.Logger
+import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.storage.LocalAccountDataCleaner
 import io.github.jan.supabase.auth.auth
@@ -54,6 +55,11 @@ object AuthRepository {
                 email = null,
                 isAnonymous = true,
             )
+        }
+
+        if (!ServerConfigurationRepository.active.value.isConfigured) {
+            if (savedAnonId == null) _state.value = AuthState.Unauthenticated
+            return
         }
 
         sessionStatusJob = scope.launch {
@@ -125,29 +131,42 @@ object AuthRepository {
         )
     }
 
-    suspend fun signUpWithEmail(email: String, password: String): Result<Unit> = runCatching {
-        _error.value = null
-        SupabaseProvider.client.auth.signUpWith(Email) {
-            this.email = email
-            this.password = password
-        }
-        Unit
-    }.onFailure { e ->
-        log.e(e) { "Email sign-up failed" }
-        _error.value = e.safeAuthErrorDescription()
-            ?: getString(Res.string.auth_sign_up_failed)
+    private suspend fun requireAccountBackend(): Result<Unit> {
+        if (ServerConfigurationRepository.active.value.isConfigured) return Result.success(Unit)
+        val message = getString(Res.string.auth_backend_not_configured)
+        _error.value = message
+        return Result.failure(IllegalStateException(message))
     }
 
-    suspend fun signInWithEmail(email: String, password: String): Result<Unit> = runCatching {
-        _error.value = null
-        SupabaseProvider.client.auth.signInWith(Email) {
-            this.email = email
-            this.password = password
+    suspend fun signUpWithEmail(email: String, password: String): Result<Unit> {
+        requireAccountBackend().onFailure { return Result.failure(it) }
+        return runCatching {
+            _error.value = null
+            SupabaseProvider.client.auth.signUpWith(Email) {
+                this.email = email
+                this.password = password
+            }
+            Unit
+        }.onFailure { e ->
+            log.e(e) { "Email sign-up failed" }
+            _error.value = e.safeAuthErrorDescription()
+                ?: getString(Res.string.auth_sign_up_failed)
         }
-    }.onFailure { e ->
-        log.e(e) { "Email sign-in failed" }
-        _error.value = e.safeAuthErrorDescription()
-            ?: getString(Res.string.auth_sign_in_failed)
+    }
+
+    suspend fun signInWithEmail(email: String, password: String): Result<Unit> {
+        requireAccountBackend().onFailure { return Result.failure(it) }
+        return runCatching {
+            _error.value = null
+            SupabaseProvider.client.auth.signInWith(Email) {
+                this.email = email
+                this.password = password
+            }
+        }.onFailure { e ->
+            log.e(e) { "Email sign-in failed" }
+            _error.value = e.safeAuthErrorDescription()
+                ?: getString(Res.string.auth_sign_in_failed)
+        }
     }
 
     suspend fun signOut(): Result<Unit> {
@@ -158,7 +177,7 @@ object AuthRepository {
         AuthStorage.saveFlag(KEY_HAD_ACCOUNT_SESSION, false)
         AuthStorage.saveFlag(KEY_SIGNED_OUT_NOTICE, false)
         validatedRemoteUserId = null
-        val remoteSignOut = if (wasAnonymous) {
+        val remoteSignOut = if (wasAnonymous || !ServerConfigurationRepository.active.value.isConfigured) {
             Result.success(Unit)
         } else {
             runCatching { SupabaseProvider.client.auth.signOut() }
@@ -197,7 +216,11 @@ object AuthRepository {
         val anonymousClear = runCatching { AuthStorage.clearAnonymousUserId() }
         AuthStorage.saveFlag(KEY_HAD_ACCOUNT_SESSION, false)
         validatedRemoteUserId = null
-        val sessionClear = runCatching { SupabaseProvider.client.auth.clearSession() }
+        val sessionClear = if (ServerConfigurationRepository.active.value.isConfigured) {
+            runCatching { SupabaseProvider.client.auth.clearSession() }
+        } else {
+            Result.success(Unit)
+        }
         _state.value = AuthState.Unauthenticated
         val failure = anonymousClear.exceptionOrNull() ?: sessionClear.exceptionOrNull()
         val cancellation = sessionClear.exceptionOrNull() as? CancellationException

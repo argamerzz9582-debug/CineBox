@@ -1829,6 +1829,8 @@
     <string name="auth_sign_out_failed">Sign-out failed</string>
     <string name="auth_notice_signed_out">You have been signed out of CineBox. Please sign in again.</string>
     <string name="auth_sign_up_failed">Sign-up failed</string>
+    <string name="auth_backend_not_configured">Account sign-in is not configured for this build. Continue without an account or contact the app owner.</string>
+    <string name="auth_signup_check_email">If email confirmation is required, check your inbox and confirm your email before signing in.</string>
     <string name="catalog_load_failed">Unable to load catalog items.</string>
     <string name="continue_watching_up_next">Next Up</string>
     <string name="continue_watching_up_next_episode">Next Up • S%1$d E%2$d</string>

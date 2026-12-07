@@ -1,42 +1,56 @@
-<div align="center">
+# CineBox
 
-  <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
+CineBox is an open-source media app built with Kotlin Multiplatform and Compose Multiplatform. Bring your own sources to create a library with artwork, ratings, subtitles, and playback progress.
 
-  <p>
-    A free, open-source media app for your phone, your desktop, and the TV you already own.
-    <br />
-    Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
-  </p>
+CineBox is based on [Nuvio Mobile](https://github.com/NuvioMedia/NuvioMobile). Nuvio service links, protocols, and attribution are retained where needed for compatibility.
 
-  [Website](https://nuvio.tv) · [GitHub releases](https://github.com/NuvioMedia/NuvioMobile/releases/latest) · [Support Nuvio](https://nuvio.tv/support)
+## Downloads
 
-</div>
+- [CineBox GitHub releases](https://github.com/argamerzz9582-debug/CineBox/releases)
+- The existing prerelease is a debug-signed test build. Debug builds use `com.cinebox.app.debug` and release builds use `com.cinebox.app`, so they install separately and do not automatically share data.
+- No CineBox Play Store or iOS distribution is currently published here. The upstream Nuvio store feeds distribute Nuvio, not CineBox.
 
-## Get Nuvio Mobile
+Android requires version 7.0 (API 24) or later.
 
-- [Android on Google Play](https://play.google.com/store/apps/details?id=com.nuvio.app)
-- [Android APK](https://github.com/NuvioMedia/NuvioMobile/releases/latest)
-- iOS via AltStore or SideStore: add [this source URL](https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store.json) in the app's Sources section, then install Nuvio.
-- iOS beta builds: add [the beta source URL](https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store-beta.json) instead to get pre-releases as well.
+## Accounts and Supabase
+
+CineBox uses Supabase email/password signup, sign-in, session refresh, and sign-out. Builds default to the CineBox Supabase project's URL and public publishable key. Email confirmation is enabled: users must confirm their email before signing in.
+
+The project's current confirmation redirect defaults to `http://localhost:3000`. Confirmation happens at Supabase before that redirect, but the final browser page will not work on a phone until the project owner configures a real confirmation landing page in Supabase Auth. Supabase's default email service is restricted and rate-limited; configure a custom SMTP provider for public signups.
+
+To use a different Supabase project for local builds, add these values to the ignored `local.properties` file in the repository root (create it if needed):
+
+```properties
+NUVIO_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+NUVIO_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+```
+
+The same names can be provided as environment variables. These values are embedded in the app and are public client configuration; **never use a Supabase secret or service-role key**. Apply appropriate row-level security policies to any exposed database tables.
+
+For GitHub Actions, `NUVIO_LOCAL_PROPERTIES_BASE64` can contain base64-encoded `local.properties` to override the default project or supply other runtime settings. Overrides take precedence over the CineBox defaults. Do not commit `local.properties` or private credentials to the repository.
+
+The CineBox project has the minimal profile schema in [`backend/migrations/20261207_cinebox_profiles.sql`](backend/migrations/20261207_cinebox_profiles.sql), with row-level security restricting each user to their own profiles. It does **not** provide the complete Nuvio backend: add-on, settings and watch-history synchronization, profile PINs, TV linking, watch parties, and account deletion need additional secured database functions or services. Do not assume that Auth and profile sync enable full account synchronization.
 
 ## Build from source
 
 ```bash
-git clone https://github.com/NuvioMedia/NuvioMobile.git
-cd NuvioMobile
+git clone https://github.com/argamerzz9582-debug/CineBox.git
+cd CineBox
 ```
 
 ### Android
 
-Android development requires Android Studio and the Android SDK.
+Install JDK 17 and the Android SDK, then run:
 
 ```bash
-./gradlew :androidApp:assembleFullDebug
+./gradlew :androidApp:assembleFullDebug -Pnuvio.android.distribution=full
 ```
+
+The Gradle output is `androidApp/build/outputs/apk/full/debug/androidApp-full-debug.apk`. The GitHub Actions workflow publishes it as `CineBox.apk`. Debug builds are signed with a debug key and are for testing, not production distribution.
 
 ### iOS
 
-iOS development requires macOS and Xcode.
+iOS development requires macOS and Xcode:
 
 ```bash
 env NUVIO_IOS_DISTRIBUTION=full xcodebuild \
@@ -48,8 +62,6 @@ env NUVIO_IOS_DISTRIBUTION=full xcodebuild \
   CODE_SIGNING_ALLOWED=NO \
   build
 ```
-
-The shared app is built with Kotlin Multiplatform and Compose Multiplatform.
 
 ## License
 

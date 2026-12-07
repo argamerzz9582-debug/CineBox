@@ -50,10 +50,13 @@ jobs:
       - name: Build fullDebug APK
         run: ./gradlew :androidApp:assembleFullDebug -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
 
+      - name: Name APK
+        run: cp androidApp/build/outputs/apk/full/debug/androidApp-full-debug.apk CineBox.apk
+
       - name: Upload fullDebug APK
         uses: actions/upload-artifact@v7
         with:
-          path: androidApp/build/outputs/apk/full/debug/androidApp-full-debug.apk
+          path: CineBox.apk
           archive: false
           if-no-files-found: error
           retention-days: 7
@@ -69,7 +72,7 @@ jobs:
       - name: Download APK
         uses: actions/download-artifact@v8
         with:
-          name: androidApp-full-debug.apk
+          name: CineBox.apk
           path: release-assets
 
       - name: Create debug prerelease
@@ -79,7 +82,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           gh release create "$RELEASE_TAG" \
-            release-assets/androidApp-full-debug.apk \
+            release-assets/CineBox.apk \
             --target "$GITHUB_SHA" \
             --title "CineBox debug build ($RELEASE_TAG)" \
             --notes "Debug-signed full APK for testing only. Application ID: com.cinebox.app.debug. This is not a production release and installs separately from release builds." \

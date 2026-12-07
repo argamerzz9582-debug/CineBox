@@ -51,7 +51,7 @@ jobs:
 
             const marker = "<!-- full-debug-build -->";
             const runUrl = run.html_url;
-            const artifactName = "androidApp-full-debug.apk";
+            const artifactName = "CineBox.apk";
             let body;
 
             if (run.conclusion === "success") {

@@ -19,6 +19,9 @@ data class ServerConfiguration(
     val discoveryUrl: String? = null,
     val fallbackBackendUrl: String? = null,
 ) {
+    val isConfigured: Boolean
+        get() = backendUrl.isNotBlank() && publishableKey.isNotBlank()
+
     val isSecure: Boolean
         get() = backendUrl.startsWith("https://", ignoreCase = true)
 
@@ -49,17 +52,22 @@ object ServerConfigurationRepository {
     }
 }
 
-internal fun officialConfiguration() = ServerConfiguration(
-    backendUrl = SupabaseConfig.URL.trim().trimEnd('/'),
-    publishableKey = SupabaseConfig.ANON_KEY.trim(),
-    capabilities = ServerCapabilities(
-        emailPasswordAuth = true,
-        tvLogin = true,
-        watchParty = true,
-    ),
-    isCustom = false,
-    fallbackBackendUrl = SupabaseConfig.FALLBACK_URL.trim().trimEnd('/').takeIf { it.isNotBlank() },
-)
+internal fun officialConfiguration(): ServerConfiguration {
+    val backendUrl = SupabaseConfig.URL.trim().trimEnd('/')
+    // The CineBox backend currently provides Auth and profiles, not Nuvio's TV/party services.
+    val isCineBoxBackend = backendUrl.equals("https://wvcllindpoglnddfhtvr.supabase.co", ignoreCase = true)
+    return ServerConfiguration(
+        backendUrl = backendUrl,
+        publishableKey = SupabaseConfig.ANON_KEY.trim(),
+        capabilities = ServerCapabilities(
+            emailPasswordAuth = true,
+            tvLogin = !isCineBoxBackend,
+            watchParty = !isCineBoxBackend,
+        ),
+        isCustom = false,
+        fallbackBackendUrl = SupabaseConfig.FALLBACK_URL.trim().trimEnd('/').takeIf { it.isNotBlank() },
+    )
+}
 
 internal fun isPublicServerHost(url: String): Boolean {
     val host = runCatching { io.ktor.http.Url(url).host.lowercase() }.getOrNull() ?: return true

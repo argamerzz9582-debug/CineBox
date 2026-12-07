@@ -39,7 +39,9 @@ import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import androidx.compose.material3.Icon
@@ -94,6 +96,8 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.action_ok
+import nuvio.composeapp.generated.resources.auth_signup_check_email
 import nuvio.composeapp.generated.resources.compose_auth_already_have_account
 import nuvio.composeapp.generated.resources.compose_auth_continue_without_account
 import nuvio.composeapp.generated.resources.compose_auth_create_account
@@ -202,6 +206,7 @@ fun AuthScreen(
     var passwordFieldBounds by remember { mutableStateOf<Rect?>(null) }
     var showServerSheet by rememberSaveable { mutableStateOf(false) }
     var showOfficialServerDialog by rememberSaveable { mutableStateOf(false) }
+    var showSignUpNotice by rememberSaveable { mutableStateOf(false) }
 
     fun submitAuth() {
         if (email.isBlank() || password.length < 6 || isLoading) return
@@ -209,8 +214,12 @@ fun AuthScreen(
         isLoading = true
         focusManager.clearFocus(force = true)
         scope.launch {
-            if (isSignUp) AuthRepository.signUpWithEmail(email, password)
-            else AuthRepository.signInWithEmail(email, password)
+            if (isSignUp) {
+                val result = AuthRepository.signUpWithEmail(email, password)
+                if (result.isSuccess) showSignUpNotice = true
+            } else {
+                AuthRepository.signInWithEmail(email, password)
+            }
             isLoading = false
         }
     }
@@ -366,6 +375,18 @@ fun AuthScreen(
                     .padding(start = 8.dp, top = statusBarTop + 4.dp),
             )
         }
+    }
+
+    if (showSignUpNotice) {
+        AlertDialog(
+            onDismissRequest = { showSignUpNotice = false; isSignUp = false },
+            text = { Text(stringResource(Res.string.auth_signup_check_email)) },
+            confirmButton = {
+                TextButton(onClick = { showSignUpNotice = false; isSignUp = false }) {
+                    Text(stringResource(Res.string.action_ok))
+                }
+            },
+        )
     }
 
     if (
