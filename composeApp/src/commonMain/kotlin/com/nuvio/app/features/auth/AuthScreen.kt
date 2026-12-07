@@ -216,7 +216,7 @@ fun AuthScreen(
         scope.launch {
             if (isSignUp) {
                 val result = AuthRepository.signUpWithEmail(email, password)
-                if (result.isSuccess) showSignUpNotice = true
+                if (result.getOrNull() == true) showSignUpNotice = true
             } else {
                 AuthRepository.signInWithEmail(email, password)
             }

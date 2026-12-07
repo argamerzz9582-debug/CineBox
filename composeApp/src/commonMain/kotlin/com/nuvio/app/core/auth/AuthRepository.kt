@@ -138,15 +138,16 @@ object AuthRepository {
         return Result.failure(IllegalStateException(message))
     }
 
-    suspend fun signUpWithEmail(email: String, password: String): Result<Unit> {
+    // Supabase returns null after importing an auto-confirmed session; otherwise it returns
+    // a user that still needs email confirmation (for servers that require verification).
+    suspend fun signUpWithEmail(email: String, password: String): Result<Boolean> {
         requireAccountBackend().onFailure { return Result.failure(it) }
         return runCatching {
             _error.value = null
             SupabaseProvider.client.auth.signUpWith(Email) {
                 this.email = email
                 this.password = password
-            }
-            Unit
+            } != null
         }.onFailure { e ->
             log.e(e) { "Email sign-up failed" }
             _error.value = e.safeAuthErrorDescription()

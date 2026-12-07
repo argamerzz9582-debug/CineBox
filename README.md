@@ -14,9 +14,9 @@ Android requires version 7.0 (API 24) or later.
 
 ## Accounts and Supabase
 
-CineBox uses Supabase email/password signup, sign-in, session refresh, and sign-out. Builds default to the CineBox Supabase project's URL and public publishable key. Email confirmation is enabled: users must confirm their email before signing in.
+CineBox uses Supabase email/password signup, sign-in, session refresh, and sign-out. Builds default to the CineBox Supabase project's URL and public publishable key. Email confirmation is disabled for this project, so new accounts can sign in immediately. Email addresses are not verified; users can register addresses they do not own, which increases impersonation and account recovery risks. Configure appropriate abuse protection and rate limits before public use.
 
-The project's current confirmation redirect defaults to `http://localhost:3000`. Confirmation happens at Supabase before that redirect, but the final browser page will not work on a phone until the project owner configures a real confirmation landing page in Supabase Auth. Supabase's default email service is restricted and rate-limited; configure a custom SMTP provider for public signups.
+The project's Auth redirect still defaults to `http://localhost:3000`. Signup does not need this redirect, but email-based password recovery or email changes need a real landing page and a suitable SMTP provider before they can work reliably.
 
 To use a different Supabase project for local builds, add these values to the ignored `local.properties` file in the repository root (create it if needed):
 
@@ -29,7 +29,9 @@ The same names can be provided as environment variables. These values are embedd
 
 For GitHub Actions, `NUVIO_LOCAL_PROPERTIES_BASE64` can contain base64-encoded `local.properties` to override the default project or supply other runtime settings. Overrides take precedence over the CineBox defaults. Do not commit `local.properties` or private credentials to the repository.
 
-The CineBox project has the minimal profile schema in [`backend/migrations/20261207_cinebox_profiles.sql`](backend/migrations/20261207_cinebox_profiles.sql), with row-level security restricting each user to their own profiles. It does **not** provide the complete Nuvio backend: add-on, settings and watch-history synchronization, profile PINs, TV linking, watch parties, and account deletion need additional secured database functions or services. Do not assume that Auth and profile sync enable full account synchronization.
+The CineBox project has profile, add-on, and mobile settings sync schemas in [`backend/migrations`](backend/migrations), with row-level security restricting each user to their own data. Add-on URLs and settings can contain sensitive information and are stored on the server; do not treat the publishable key as an authorization secret.
+
+This is **not** the complete Nuvio backend: library and watch-history synchronization, profile PINs, TV linking, watch parties, and account deletion still need additional secured database functions or services.
 
 ## Build from source
 
